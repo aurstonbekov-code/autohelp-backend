@@ -1,0 +1,21 @@
+spring:
+  jackson:
+    default-property-inclusion: non_null
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/autohelp}
+    username: ${DB_USER:autohelp}
+    password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration,classpath:db/vendor/{vendor}
+app:
+  price:
+    tow: ${PRICE_TOW:1500}
+    battery: ${PRICE_BATTERY:500}
+    tire: ${PRICE_TIRE:600}
+    fuel: ${PRICE_FUEL:400}
+    mechanic: ${PRICE_MECHANIC:1000}
+  jwt-secret: ${JWT_SECRET}
+  dev-tokens: ${DEV_TOKENS:false}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  revenue-percent: ${REVENUE_PERCENT:10}
+  our-percent: ${OUR_PERCENT:70}
