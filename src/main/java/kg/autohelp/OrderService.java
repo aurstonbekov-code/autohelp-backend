@@ -74,6 +74,8 @@ public class OrderService {
 
     @Transactional
     public void offer(User user, String orderId, Dto.NewOffer o) {
+        require(o.eta() >= 1 && o.eta() <= 600, "Invalid eta");
+        require(Double.isFinite(o.distance()) && o.distance() >= 0, "Invalid distance");
         providers.get(user.id());
         Dto.Order order = row(orderId, true).order;
         require(order.status() == OrderStatus.searching, "Order is no longer open");
@@ -126,6 +128,7 @@ public class OrderService {
 
     @Transactional
     public void rate(User user, String orderId, int rating) {
+        require(rating >= 1 && rating <= 5, "Rating must be between 1 and 5");
         int changed = db.sql("update orders set rating=? where id=? and customer_id=? and status='completed' and rating is null")
                 .params(rating, orderId, user.id()).update();
         require(changed == 1, "Only your completed order can be rated, and only once");
