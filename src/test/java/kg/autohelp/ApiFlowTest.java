@@ -14,8 +14,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa", "spring.datasource.password=",
-        "app.jwt-secret=test-secret-test-secret-test-secret", "app.dev-tokens=true"})
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "app.jwt-secret=test-secret-test-secret-test-secret",
+        "app.dev-tokens=true",
+        "app.revenue-percent=10",
+        "app.our-percent=70"
+})
 @AutoConfigureMockMvc
 class ApiFlowTest {
     @Autowired MockMvc mvc;
