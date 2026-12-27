@@ -27,7 +27,8 @@ public final class Dto {
                            @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {}
 
     public record Provider(String id, String name, String phone, String tow, String van,
-                           Double lat, Double lng, Double rating, long completed) {}
+                           Double lat, Double lng, Double rating, long completed,
+                           OffsetDateTime locationUpdatedAt, boolean locationFresh) {}
 
     public record NewOffer(@Min(1) @Max(600) int eta,
                            @DecimalMin("0") double distance) {}

@@ -117,6 +117,8 @@ public class OrderService {
 
     /** Writes the money line once, in the same transaction as the "completed" status. */
     private void settle(Dto.Order o) {
+        require(o.providerId() != null && !o.providerId().isBlank(), "Missing provider");
+        require(o.agreed() != null && o.agreed() > 0, "Missing agreed price");
         Money.Split s = Money.split(o.agreed(), revenuePercent, ourPercent);
         db.sql("""
                 insert into settlements(order_id, provider_id, price, revenue_percent, our_percent,
@@ -152,7 +154,9 @@ public class OrderService {
         db.sql("insert into messages(order_id, provider_id, sender_id, body, created_at) values (?,?,?,?,?)")
                 .params(orderId, providerId, user.id(), text, date)
                 .update(key, "id");
-        return new Dto.Message(key.getKey().longValue(), "me", text, date);
+        Number id = key.getKey();
+        require(id != null, "Failed to save message");
+        return new Dto.Message(id.longValue(), "me", text, date);
     }
 
     /** A chat is between the customer and one provider. */
@@ -194,7 +198,7 @@ public class OrderService {
     }
 
     private static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found");
     }
 
     private record Row(String customerId, Dto.Order order) {}

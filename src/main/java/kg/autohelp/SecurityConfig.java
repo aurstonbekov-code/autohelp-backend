@@ -2,6 +2,7 @@ package kg.autohelp;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.crypto.SecretKey;
@@ -53,19 +54,25 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, @Value("${app.dev-tokens:false}") boolean devTokens) throws Exception {
         JwtAuthenticationConverter roles = new JwtAuthenticationConverter();
         roles.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
             return role == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role));
         });
+
+        List<String> publicPaths = new ArrayList<>(List.of(
+                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error"));
+        if (devTokens) {
+            publicPaths.add("/dev/**");
+        }
+
         return http
                 .csrf(c -> c.disable()) // no cookies, the token travels in a header
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/dev/**", "/error")
-                        .permitAll()
+                        .requestMatchers(publicPaths.toArray(String[]::new)).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roles)))
                 .build();
