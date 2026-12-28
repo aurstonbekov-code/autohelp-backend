@@ -50,6 +50,15 @@ class ApiFlowTest {
 
         mvc.perform(as(driver, put("/api/providers/me"), """
                 {"name":"Azamat","phone":"+996700000000"}""")).andExpect(status().isOk());
+
+        // Pending provider cannot offer yet
+        mvc.perform(as(driver, put(order + "/offer"), """
+                {"eta":15,"distance":2.5}""")).andExpect(status().isForbidden());
+
+        // Admin approves provider
+        mvc.perform(as(admin, put("/api/admin/providers/driver-1/verification"), """
+                {"status":"approved"}""")).andExpect(status().isOk());
+
         mvc.perform(as(driver, put(order + "/offer"), """
                 {"eta":15,"distance":2.5}""")).andExpect(status().isOk());
         mvc.perform(as(stranger, get(order), "")).andExpect(status().isNotFound());

@@ -2,14 +2,20 @@ package kg.autohelp;
 
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+@Validated
 @RestController
 @RequestMapping("/api")
 public class ApiController {
@@ -17,9 +23,10 @@ public class ApiController {
     private static final String PROVIDER = "hasRole('provider')";
     private static final String BOTH = "hasAnyRole('customer','provider')";
 
+    public record VerificationRequest(@NotBlank String status) {}
+
     private final OrderService orders;
     private final ProviderService providers;
-
     private final Prices prices;
 
     ApiController(OrderService orders, ProviderService providers, Prices prices) {
@@ -48,6 +55,17 @@ public class ApiController {
     @PreAuthorize(PROVIDER) @PutMapping("/providers/me/location")
     void move(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Dto.Location body) {
         providers.move(jwt.getSubject(), body);
+    }
+
+    @Operation(summary = "Find nearby providers sorted by distance")
+    @PreAuthorize(BOTH) @GetMapping("/providers/nearby")
+    List<Dto.NearbyProvider> nearby(
+            @RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
+            @RequestParam @DecimalMin("-180") @DecimalMax("180") double lng,
+            @RequestParam(defaultValue = "15") @Positive double radiusKm,
+            @RequestParam(defaultValue = "true") boolean onlyFresh
+    ) {
+        return providers.findNearby(lat, lng, radiusKm, onlyFresh);
     }
 
     @Operation(summary = "Public card of a provider")
@@ -110,6 +128,13 @@ public class ApiController {
     Dto.Message send(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                      @PathVariable String providerId, @Valid @RequestBody Dto.NewMessage body) {
         return orders.send(user(jwt), id, providerId, body.text());
+    }
+
+    @Operation(summary = "Admin: set provider verification status (pending, approved, rejected)")
+    @PreAuthorize("hasRole('admin')")
+    @PutMapping("/admin/providers/{id}/verification")
+    void setProviderVerification(@PathVariable String id, @Valid @RequestBody VerificationRequest body) {
+        providers.setVerificationStatus(id, body.status());
     }
 
     @Operation(summary = "Admin: completed orders and shares for a period")

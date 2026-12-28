@@ -1,6 +1,6 @@
 package kg.autohelp;
 
-/** Which status may follow which. Names match the frontend. */
+
 public enum OrderStatus {
     searching, accepted, enroute, inprogress, completed, cancelled;
 

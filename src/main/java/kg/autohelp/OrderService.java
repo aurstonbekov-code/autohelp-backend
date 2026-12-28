@@ -77,6 +77,9 @@ public class OrderService {
         require(o.eta() >= 1 && o.eta() <= 600, "Invalid eta");
         require(Double.isFinite(o.distance()) && o.distance() >= 0, "Invalid distance");
         providers.get(user.id());
+        if (!providers.isApproved(user.id())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Provider is not verified");
+        }
         Dto.Order order = row(orderId, true).order;
         require(order.status() == OrderStatus.searching, "Order is no longer open");
         int changed = db.sql("update offers set price=?, eta=?, distance=? where order_id=? and provider_id=?")
@@ -95,6 +98,9 @@ public class OrderService {
         boolean same = offers(orderId).stream()
                 .anyMatch(o -> o.providerId().equals(a.providerId()) && o.price() == a.price());
         require(same, "The offer has changed, please refresh");
+        if (!providers.isApproved(a.providerId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Provider is not verified");
+        }
         db.sql("update orders set status='accepted', provider_id=?, agreed=? where id=?")
                 .params(a.providerId(), a.price(), orderId).update();
         return get(user, orderId);
