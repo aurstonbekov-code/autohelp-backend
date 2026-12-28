@@ -30,6 +30,8 @@ public final class Dto {
                            Double lat, Double lng, Double rating, long completed,
                            OffsetDateTime locationUpdatedAt, boolean locationFresh) {}
 
+    public record NearbyProvider(Provider provider, double distanceKm, long ageSeconds) {}
+
     public record NewOffer(@Min(1) @Max(600) int eta,
                            @DecimalMin("0") double distance) {}
 
